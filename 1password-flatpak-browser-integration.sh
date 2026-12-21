@@ -320,21 +320,26 @@ fi
 echo
 
 # Add flatpak-session-helper to custom_allowed_browsers list (needs root)
+ALLOWED_BROWSERS=/etc/1password/custom_allowed_browsers
 echo -e "${INFO}Adding Flatpaks to the list of supported browsers in 1Password${NC}"
-echo "Note: This requires sudo permissions. If this doesn't work, append flatpak-session-helper to the file /etc/1password/custom_allowed_browsers"
+echo "Note: This requires sudo permissions. If this doesn't work, append flatpak-session-helper and xdg-native-messaging-proxy to the file $ALLOWED_BROWSERS manually."
 if [[ ! -d /etc/1password ]]; then
     echo -e "${INFO}Creating directory /etc/1password${NC}"
     sudo mkdir /etc/1password
 fi
-if grep -q 'flatpak-session-helper' /etc/1password/custom_allowed_browsers; then
-    echo -e "${INFO}Already added to allowed browsers${NC}"
-else
-    echo -e "${INFO}Adding to allowed browsers${NC}"
-    printf '\nflatpak-session-helper\n' | sudo tee -a /etc/1password/custom_allowed_browsers >/dev/null
-fi
+
+for entry in flatpak-session-helper xdg-native-messaging-proxy; do
+    if grep -qxF "$entry" "$ALLOWED_BROWSERS"; then
+        echo -e "${INFO}${entry} already added to allowed browsers${NC}"
+    else
+        echo -e "${INFO}Adding ${entry} to allowed browsers${NC}"
+        printf '\n%s\n' "$entry" | sudo tee -a "$ALLOWED_BROWSERS" >/dev/null
+    fi
+done
 
 # Done
-if grep -q 'flatpak-session-helper' /etc/1password/custom_allowed_browsers; then
+if grep -qxF 'flatpak-session-helper' "$ALLOWED_BROWSERS" &&
+   grep -qxF 'xdg-native-messaging-proxy' "$ALLOWED_BROWSERS"; then
     echo -e "${SUCCESS}Success! 1Password should now work in your Flatpak browser.${NC}"
     echo "Now, restart both your browser and 1Password."
 else
